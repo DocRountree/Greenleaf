@@ -1,0 +1,21 @@
+/* Greenleaf: libadwaita / GTK 4 colours to match dwm (bar #1B2419, accent #405c28).
+   GTK 4 apps ignore GTK 3 themes; libadwaita reads these variables instead. */
+:root {
+  --accent-color: #8fbf5a;
+  --accent-bg-color: #405c28;
+  --accent-fg-color: #eeeeee;
+  --window-bg-color: #1b2419;
+  --window-fg-color: #eeeeee;
+  --view-bg-color: #161d14;
+  --view-fg-color: #eeeeee;
+  --headerbar-bg-color: #2e3c2a;
+  --headerbar-fg-color: #eeeeee;
+  --headerbar-backdrop-color: #1b2419;
+  --sidebar-bg-color: #212b1f;
+  --sidebar-fg-color: #eeeeee;
+  --secondary-sidebar-bg-color: #1e271c;
+  --card-bg-color: rgb(255 255 255 / 5%);
+  --dialog-bg-color: #212b1f;
+  --popover-bg-color: #232e21;
+  --thumbnail-bg-color: #232e21;
+}

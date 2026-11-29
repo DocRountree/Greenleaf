@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Greenleaf-Dark
+Comment=Adwaita-dark in Greenleaf greens, matching dwm
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Greenleaf-Dark
+CursorTheme=breeze_cursors

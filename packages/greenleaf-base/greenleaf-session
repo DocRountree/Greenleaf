@@ -5,6 +5,13 @@
 
 xrandr --auto
 
+# Dark theme matching dwm (see /etc/xdg/gtk-3.0/settings.ini); Qt borrows GTK's colours.
+export QT_QPA_PLATFORMTHEME=gtk3
+export XCURSOR_THEME=breeze_cursors XCURSOR_SIZE=24
+xsetroot -cursor_name left_ptr
+command -v dbus-update-activation-environment >/dev/null &&
+    dbus-update-activation-environment --systemd DISPLAY XAUTHORITY QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE
+
 walls=/usr/share/backgrounds/greenleaf
 if [ -n "$(find "$walls" -maxdepth 1 -type f 2>/dev/null | head -n1)" ]; then
     feh --no-fehbg --bg-fill --randomize "$walls"

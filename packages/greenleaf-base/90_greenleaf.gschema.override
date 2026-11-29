@@ -1,0 +1,7 @@
+# Greenleaf: dark everywhere. xdg-desktop-portal-gtk reads color-scheme and tells
+# Firefox, Chromium and libadwaita apps (and through them, websites) to prefer dark.
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+gtk-theme='Greenleaf-Dark'
+cursor-theme='breeze_cursors'
+cursor-size=24

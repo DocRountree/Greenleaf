@@ -85,6 +85,22 @@ same screens and branding. Only the install job sequence differs.
   checks `lspci` and only installs `nvidia-open` + `nvidia-utils` when an NVIDIA GPU is
   present and the user picked it.
 
+## Look: dark everywhere
+
+- **Dark preference:** `color-scheme='prefer-dark'` (gsettings override in greenleaf-base).
+  `xdg-desktop-portal-gtk` passes it on, so Firefox, Chromium, libadwaita apps and websites
+  (`prefers-color-scheme`) all go dark.
+- **GTK 3 theme `Greenleaf-Dark`:** GTK's own Adwaita-dark, recoloured by
+  `tools/make-gtk-theme.py` so window backgrounds match dwm's bar (`#1B2419`) and the
+  selection is Greenleaf green. It is generated, not hand-made, so it stays complete
+  across GTK updates (rerun the script and commit the output).
+- **GTK 4 / libadwaita** ignores GTK 3 themes, so `/etc/skel/.config/gtk-4.0/gtk.css` sets
+  libadwaita's colour variables to the same palette.
+- **Qt** apps use `QT_QPA_PLATFORMTHEME=gtk3` (set in `greenleaf-session`) to borrow the
+  GTK colours, with no extra packages.
+- **Cursors:** Breeze (`breeze-cursors`, no KDE dependencies), through gsettings,
+  GTK `settings.ini` and `XCURSOR_THEME`.
+
 ## Software
 
 The package list is `profile/packages.x86_64`, generated from the package picker (74 of 161
