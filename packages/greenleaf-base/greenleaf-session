@@ -8,6 +8,7 @@ xrandr --auto
 # Dark theme matching dwm (see /etc/xdg/gtk-3.0/settings.ini); Qt borrows GTK's colours.
 export QT_QPA_PLATFORMTHEME=gtk3
 export XCURSOR_THEME=breeze_cursors XCURSOR_SIZE=24
+printf 'Xcursor.theme: breeze_cursors\nXcursor.size: 24\n' | xrdb -merge   # for programs that miss the env vars
 xsetroot -cursor_name left_ptr
 command -v dbus-update-activation-environment >/dev/null &&
     dbus-update-activation-environment --systemd DISPLAY XAUTHORITY QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE

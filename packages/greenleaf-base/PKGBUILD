@@ -21,7 +21,7 @@ source=('greenleaf-session' 'greenleaf.desktop' 'xinitrc'
         'os-release' 'greenleaf-os-release.hook' 'zram-generator.conf'
         'dwm-rescue' 'dwm-rescue.service' '80-greenleaf.preset'
         'gtk-settings.ini' 'gtk4.css' '90_greenleaf.gschema.override')
-sha256sums=('a0a25f511a63f9accb2ade23e2e9b91e1d3fafc665fee8bceb12ff394e272053'
+sha256sums=('0a0ee275a97b2f6e9c8fcc1a92db239be932935262528c25f78e60b39a3bdb59'
             '6986db7bb9f0a351f56d65a37bbeb1612e4c0782d17b16c16706a74b08539061'
             'fba74d256fd37d80e4c5f88cd993250a59c8b9dbef33cefc9172b4b224e526bf'
             '033ccb9b4efa8c52630445a9cebb5b664ddef6d1aab468589f4ff044190fa90a'
