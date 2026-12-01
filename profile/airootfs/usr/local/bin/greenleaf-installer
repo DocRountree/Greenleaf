@@ -32,4 +32,24 @@ if [[ "$mode" == online ]] && ! ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
     exit 1
 fi
 
+# Graphics driver: only asked when there is an NVIDIA GPU. The default follows the boot
+# menu entry this session started from (the NVIDIA one loads the nvidia module).
+gpu=open
+if lspci -n 2>/dev/null | awk '$2 ~ /^03/ && $3 ~ /^10de:/ { found = 1 } END { exit !found }'; then
+    if [[ -d /sys/module/nvidia ]]; then nv=TRUE; op=FALSE; else nv=FALSE; op=TRUE; fi
+    gpu=$(zenity --list --radiolist --title="Install Greenleaf" \
+        --text="This computer has an NVIDIA graphics card. Which driver should Greenleaf use?" \
+        --width=560 --height=260 \
+        --column="" --column="Driver" --column="What it is" \
+        "$nv" nvidia "NVIDIA's driver (nvidia-open). Best speed, needs a GTX 16xx / RTX or newer." \
+        "$op" open   "Open-source driver (nouveau). Works on older cards, slower." \
+        ) || exit 0
+    case "$gpu" in
+        nvidia|open) ;;
+        *) exit 0 ;;
+    esac
+fi
+
+# greenleaf-install-job (run by Calamares) reads these.
+export GREENLEAF_MODE=$mode GREENLEAF_GPU=$gpu
 exec sudo -E calamares -c "/etc/calamares/$mode"

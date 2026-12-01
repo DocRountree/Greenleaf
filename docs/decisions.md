@@ -52,7 +52,9 @@ Only packages reach a fresh install, so only packages may carry the real configu
 
 ## Installer (Calamares)
 
-Screens: Welcome → Location → Keyboard → Partitions → Users → Software → Summary → Install → Finish
+Before Calamares: install method (offline / online), then the graphics driver if there is an
+NVIDIA GPU. Calamares screens: Welcome → Location → Keyboard → Partitions → Users → Summary →
+Install → Finish
 
 | Item | Decision |
 | --- | --- |
@@ -62,12 +64,12 @@ Screens: Welcome → Location → Keyboard → Partitions → Users → Software
 | Bootloader | GRUB |
 | GPU drivers | Auto-detect the GPU; if NVIDIA, the user chooses open (nouveau/Mesa) or NVIDIA (`nvidia-open`) |
 | Microcode | Auto-pick `intel-ucode` / `amd-ucode` |
-| Partitioning | Erase disk, install alongside, manual — all offered |
-| Encryption | LUKS offered |
+| Partitioning | Erase disk, install alongside, replace a partition, manual — all offered |
+| Encryption | LUKS offered (LUKS1, so GRUB can unlock an encrypted `/boot`); a keyfile in the initramfs means the passphrase is asked once, at GRUB |
 | Dual boot | os-prober enabled |
 | User groups | `wheel,audio,video,input,storage` |
 | Autologin checkbox | Hidden |
-| Root password | Same as user password |
+| Root password | Same as user password (the "use the same password" box starts ticked) |
 | Mirrors | Ranked with `reflector` before online installs |
 
 ### How the install-method choice works
@@ -77,13 +79,45 @@ shows a small dialog first ("Offline" / "Online") and then starts Calamares with
 matching config directory (`/etc/calamares/offline` or `/etc/calamares/online`). Both use the
 same screens and branding. Only the install job sequence differs.
 
+- **Offline:** `unpackfs` copies the mounted live image (`/run/archiso/airootfs`, which is
+  still there when archiso copied the image to RAM and unmounted the USB stick). Then
+  `greenleaf-install-job offline` copies the kernel from `/usr/lib/modules`, deletes the
+  live-only files, removes the live-only packages (Calamares, SDDM, archiso boot tooling),
+  the unused GPU driver and the other CPU's microcode, makes a fresh pacman keyring, and
+  writes a mirror list. `removeuser` deletes the `live` user.
+- **Online:** `greenleaf-install-job online` ranks mirrors with `reflector`, refreshes the
+  live keyring, and `pacstrap`s the package list. Arch packages come from the mirrors;
+  Greenleaf's own and the AUR-built ones from the `[greenleaf]` repo copied onto the ISO
+  (`/opt/greenleaf/repo`).
+- Both then run the usual Calamares jobs (locale, keyboard, fstab, mkinitcpio, users,
+  services, GRUB).
+
+### Where the installer lives
+
+| Path | What it is |
+| --- | --- |
+| `calamares/common/` | Branding (logo, slideshow) and module configs both modes share |
+| `calamares/offline/`, `calamares/online/` | Each mode's `settings.conf` (job sequence) and its own module configs |
+| `profile/airootfs/usr/local/bin/greenleaf-installer` | The launcher: method and driver dialogs, then Calamares |
+| `profile/airootfs/usr/local/bin/greenleaf-install-job` | The install steps Calamares can't do itself |
+
+`calamares -c DIR` reads everything (settings, module configs, branding, QML) from DIR only,
+so `tools/build-iso.sh` assembles each `/etc/calamares/<mode>/` completely: Calamares' stock
+module configs, then `calamares/common/`, then `calamares/<mode>/`, plus a `qml` link. It also
+writes the package lists to `/usr/share/greenleaf/installer/`: live-only packages are listed
+in `build-iso.sh`, and the online list is `profile/packages.x86_64` minus those, minus the
+GPU driver and microcode (added per machine).
+
 ### How the GPU choice works
 
 - ISO boot menu: "Greenleaf (open drivers)" and "Greenleaf (NVIDIA drivers)", so the live
   session itself works on either.
-- Calamares: the Software screen includes a "Graphics driver" chooser. A post-install job
-  checks `lspci` and only installs `nvidia-open` + `nvidia-utils` when an NVIDIA GPU is
-  present and the user picked it.
+- Installer: `greenleaf-installer` checks `lspci` for an NVIDIA display device. Only then
+  does it ask "NVIDIA's driver (nvidia-open)" or "open-source (nouveau)", preselecting
+  whichever the live session booted with. `nvidia-open` + `nvidia-utils` are installed only
+  when the user picked them (the offline install removes them otherwise).
+- The question is asked before Calamares rather than on a Calamares "Software" screen: the
+  AUR `calamares` package is built without the `packagechooser` module.
 
 ## Look: dark everywhere
 

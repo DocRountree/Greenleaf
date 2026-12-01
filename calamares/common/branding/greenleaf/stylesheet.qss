@@ -1,0 +1,4 @@
+/* Greenleaf: Calamares follows the dark GTK colours (QT_QPA_PLATFORMTHEME=gtk3);
+   this only adds the accent where Qt would use its default blue. CC0. */
+QProgressBar::chunk { background-color: #405c28; }
+#sidebarApp { background-color: #1B2419; }

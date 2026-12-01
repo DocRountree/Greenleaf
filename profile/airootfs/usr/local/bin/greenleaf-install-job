@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# Live session only. The install steps Calamares can't do by itself; its shellprocess
+# jobs run this from the live system (not chrooted), with the target mounted at ROOT.
+#
+#   greenleaf-install-job offline ROOT   after unpackfs: turn the copied live system into
+#                                        an installed one
+#   greenleaf-install-job online  ROOT   rank mirrors, then pacstrap fresh packages
+#   greenleaf-install-job finish  ROOT   last steps both modes share
+#
+# GREENLEAF_GPU (open | nvidia) comes from greenleaf-installer, through sudo -E and Calamares.
+# Package lists are written by tools/build-iso.sh into /usr/share/greenleaf/installer/.
+set -euo pipefail
+
+step=${1:-}
+root=${2:-}
+data=/usr/share/greenleaf/installer
+repo=/opt/greenleaf/repo
+gpu=${GREENLEAF_GPU:-open}
+
+log()  { printf 'greenleaf-install-job: %s\n' "$*"; }
+die()  { log "error: $*" >&2; exit 1; }
+list() { grep -vE '^\s*(#|$)' "$1"; }
+in_root() { chroot "$root" "$@"; }
+
+[[ -n $root && -d $root && $root != / ]] || die "usage: $0 offline|online|finish ROOT"
+[[ $gpu == open || $gpu == nvidia ]] || die "GREENLEAF_GPU must be 'open' or 'nvidia', not '$gpu'"
+
+# Microcode for this CPU only (the ISO carries both).
+cpu_ucode() {
+    case $(awk -F': *' '/^vendor_id/ { print $2; exit }' /proc/cpuinfo) in
+        GenuineIntel) echo intel-ucode ;;
+        AuthenticAMD) echo amd-ucode ;;
+    esac
+}
+
+have_internet() { curl -fsI --max-time 5 https://archlinux.org >/dev/null 2>&1; }
+
+# Fastest recent HTTPS mirrors into $1. Returns non-zero (and leaves $1 alone) on failure.
+rank_mirrors() {
+    local out=$1 tmp
+    tmp=$(mktemp)
+    log "ranking mirrors with reflector"
+    if timeout 180 reflector --protocol https --age 12 --latest 30 --fastest 8 --sort rate \
+            --download-timeout 5 --save "$tmp" && grep -q '^Server' "$tmp"; then
+        install -Dm644 "$tmp" "$out"
+        rm -f "$tmp"
+        return 0
+    fi
+    rm -f "$tmp"
+    log "reflector failed; keeping the existing mirror list"
+    return 1
+}
+
+fallback_mirrors() {
+    cat > "$1" <<'EOF'
+# Greenleaf was installed without internet. Rank mirrors near you with:
+#   sudo reflector --protocol https --latest 20 --sort rate --save /etc/pacman.d/mirrorlist
+Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch
+Server = https://mirror.rackspace.com/archlinux/$repo/os/$arch
+Server = https://mirrors.kernel.org/archlinux/$repo/os/$arch
+EOF
+}
+
+# The kernel image for the installed system. archiso moves /boot onto the ISO, but the
+# linux package also keeps the image in /usr/lib/modules/<version>/vmlinuz.
+install_kernel() {
+    local dir found=0
+    for dir in "$root"/usr/lib/modules/*/; do
+        [[ -f $dir/pkgbase && -f $dir/vmlinuz ]] || continue
+        install -Dm644 "$dir/vmlinuz" "$root/boot/vmlinuz-$(<"$dir/pkgbase")"
+        found=1
+    done
+    [[ $found -eq 1 ]] || die "no kernel found under $root/usr/lib/modules"
+}
+
+offline() {
+    install_kernel
+
+    log "removing live-session files"
+    local f
+    local live_files=(
+        etc/sudoers.d/live
+        etc/sddm.conf.d/10-greenleaf-live.conf
+        etc/systemd/system/display-manager.service
+        etc/systemd/system/etc-pacman.d-gnupg.mount
+        etc/systemd/system/pacman-init.service
+        etc/systemd/system/multi-user.target.wants/pacman-init.service
+        etc/systemd/system-generators/systemd-gpt-auto-generator
+        etc/systemd/journald.conf.d/volatile-storage.conf
+        etc/systemd/logind.conf.d/do-not-suspend.conf
+        etc/mkinitcpio.conf.d/archiso.conf
+        etc/calamares
+        opt/greenleaf
+        usr/local/bin/greenleaf-installer
+        usr/local/bin/greenleaf-install-job
+        root/.gnupg
+    )
+    for f in "${live_files[@]}"; do rm -rf -- "${root:?}/$f"; done
+    rmdir --ignore-fail-on-non-empty "$root/opt" 2>/dev/null || true
+
+    # Live-only packages, plus the GPU driver and microcode this machine doesn't use.
+    local drop=() pkg ucode
+    mapfile -t drop < <(list "$data/live-only.txt")
+    if [[ $gpu != nvidia ]]; then drop+=(nvidia-open nvidia-utils); fi
+    ucode=$(cpu_ucode)
+    for pkg in intel-ucode amd-ucode; do
+        if [[ -n $ucode && $pkg != "$ucode" ]]; then drop+=("$pkg"); fi
+    done
+    local installed=()
+    for pkg in "${drop[@]}"; do
+        if in_root pacman -Qq "$pkg" >/dev/null 2>&1; then installed+=("$pkg"); fi
+    done
+    if [[ ${#installed[@]} -gt 0 ]]; then
+        log "removing packages: ${installed[*]}"
+        in_root pacman -Rns --noconfirm "${installed[@]}" \
+            || in_root pacman -Rdd --noconfirm "${installed[@]}" \
+            || log "warning: could not remove some live-only packages"
+    fi
+    rm -rf -- "${root:?}/$data"
+
+    # The live keyring is a tmpfs, so the copy has none: make a fresh one.
+    rm -rf -- "${root:?}/etc/pacman.d/gnupg"
+    in_root pacman-key --init
+    in_root pacman-key --populate archlinux
+
+    if have_internet; then
+        rank_mirrors "$root/etc/pacman.d/mirrorlist" || fallback_mirrors "$root/etc/pacman.d/mirrorlist"
+    else
+        fallback_mirrors "$root/etc/pacman.d/mirrorlist"
+    fi
+}
+
+online() {
+    have_internet || die "no internet connection"
+    rank_mirrors /etc/pacman.d/mirrorlist || true
+
+    # The live keyring may predate keys that signed today's packages.
+    log "refreshing the archlinux keyring"
+    pacman -Sy --noconfirm --needed archlinux-keyring
+
+    # Greenleaf's own and AUR-built packages come from the repo on the ISO; the rest from
+    # the mirrors.
+    local conf
+    conf=$(mktemp)
+    awk -v repo="$repo" '
+        /^\[core\]/ && !done { print "[greenleaf]\nSigLevel = Optional TrustAll\nServer = file://" repo "\n"; done = 1 }
+        { print }' /etc/pacman.conf > "$conf"
+
+    local pkgs=() ucode
+    mapfile -t pkgs < <(list "$data/packages.txt")
+    if [[ $gpu == nvidia ]]; then pkgs+=(nvidia-open nvidia-utils); fi
+    ucode=$(cpu_ucode)
+    if [[ -n $ucode ]]; then pkgs+=("$ucode"); else pkgs+=(intel-ucode amd-ucode); fi
+
+    log "pacstrap: ${#pkgs[@]} packages"
+    pacstrap -C "$conf" -K "$root" "${pkgs[@]}"
+    rm -f "$conf"
+
+    install -Dm644 /etc/pacman.d/mirrorlist "$root/etc/pacman.d/mirrorlist"
+    # The downloaded packages aren't needed once installed.
+    find "$root/var/cache/pacman/pkg" -mindepth 1 -delete 2>/dev/null || true
+}
+
+finish() {
+    # Enable whatever Greenleaf's packages ship enabled (dwm-rescue, ...).
+    in_root systemctl preset dwm-rescue.service >/dev/null 2>&1 || true
+    # Record how this system was installed.
+    install -Dm644 /dev/stdin "$root/var/log/greenleaf-install.txt" <<EOF
+installed: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+iso: $(cat /run/archiso/bootmnt/arch/version 2>/dev/null || cat /usr/share/greenleaf/installer/version 2>/dev/null || echo unknown)
+mode: ${GREENLEAF_MODE:-unknown}
+gpu: $gpu
+EOF
+}
+
+case $step in
+    offline|online|finish) "$step" ;;
+    *) die "unknown step '$step'" ;;
+esac
+log "$step: done"

@@ -24,4 +24,5 @@ file_permissions=(
   ["/root/.gnupg"]="0:0:700"
   ["/home/live"]="1000:1000:750"
   ["/usr/local/bin/greenleaf-installer"]="0:0:755"
+  ["/usr/local/bin/greenleaf-install-job"]="0:0:755"
 )

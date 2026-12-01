@@ -1,0 +1,39 @@
+# Greenleaf branding for Calamares. Shared by the offline and online installers
+# (tools/build-iso.sh copies calamares/common/ into both /etc/calamares/<mode>/).
+---
+componentName:  greenleaf
+
+welcomeStyleCalamares:   false
+welcomeExpandingLogo:    false
+windowExpanding:    normal
+windowSize: 960px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         Greenleaf
+    shortProductName:    Greenleaf
+    version:             rolling
+    shortVersion:        rolling
+    versionedName:       Greenleaf
+    shortVersionedName:  Greenleaf
+    bootloaderEntryName: Greenleaf
+    productUrl:          https://github.com/DocRountree/Greenleaf
+    supportUrl:          https://github.com/DocRountree/Greenleaf/issues
+    knownIssuesUrl:      https://github.com/DocRountree/Greenleaf/issues
+    releaseNotesUrl:     https://github.com/DocRountree/Greenleaf/releases
+
+images:
+    productIcon:         "icon.png"
+    productLogo:         "logo.png"
+    productWelcome:      "logo.png"
+
+style:
+   SidebarBackground:        "#1B2419"
+   SidebarText:              "#D8E4CF"
+   SidebarTextCurrent:       "#FFFFFF"
+   SidebarBackgroundCurrent: "#405c28"
+
+slideshow:               "show.qml"
+slideshowAPI: 2

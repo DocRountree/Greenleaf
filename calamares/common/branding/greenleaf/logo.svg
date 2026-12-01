@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Greenleaf logo: a single leaf in the accent colour on the bar's dark green. CC0. -->
+  <circle cx="128" cy="128" r="124" fill="#1B2419"/>
+  <path d="M64 196 C 52 120, 104 56, 200 52 C 204 148, 148 204, 64 196 Z" fill="#405c28"/>
+  <path d="M64 196 C 52 120, 104 56, 200 52 C 204 148, 148 204, 64 196 Z" fill="none" stroke="#7fa65a" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M70 190 C 104 150, 140 112, 186 66" fill="none" stroke="#a8c98a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M 111 147 L 105 117 M 111 147 L 140 150 M 134 122 L 129 94 M 134 122 L 162 125 M 157 97 L 153 75 M 157 97 L 179 99" fill="none" stroke="#a8c98a" stroke-width="5" stroke-linecap="round"/>
+</svg>

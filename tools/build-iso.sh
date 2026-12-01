@@ -74,8 +74,41 @@ cp -a --remove-destination "$root/profile/." "$assembled/"
 sed -i "s|@GREENLEAF_REPO@|$repo|" "$assembled/pacman.conf"
 sed -i 's/^MENU TITLE .*/MENU TITLE Greenleaf/' "$assembled/syslinux/archiso_head.cfg"
 
-# Live-only installer configs (Calamares) arrive in step 4; warn until then.
-[[ -d $root/profile/airootfs/etc/calamares ]] || echo "warning: no Calamares config yet; the ISO will boot but can't install" >&2
+# ---- Installer (live-only files) ----
+airootfs=$assembled/airootfs
+installer_data=$airootfs/usr/share/greenleaf/installer
+
+# Calamares configs: /etc/calamares/{offline,online}, each complete on its own because
+# "calamares -c DIR" reads settings, module configs, branding and QML from DIR only.
+# Layers: Calamares' stock module configs, then calamares/common/, then calamares/<mode>/.
+calamares_pkg=$(ls -1 "$repo"/calamares-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -n1)
+[[ -n $calamares_pkg ]] || die "calamares isn't in the local repo: run tools/build-repo.sh calamares"
+stock=$(mktemp -d)
+bsdtar -xf "$calamares_pkg" -C "$stock" usr/share/calamares/modules
+for mode in offline online; do
+    dest=$airootfs/etc/calamares/$mode
+    rm -rf "$dest"
+    mkdir -p "$dest/modules"
+    cp "$stock"/usr/share/calamares/modules/*.conf "$dest/modules/"
+    cp -a "$root/calamares/common/." "$root/calamares/$mode/." "$dest/"
+    ln -s /usr/share/calamares/qml "$dest/qml"
+done
+rm -rf "$stock"
+
+# Package lists for greenleaf-install-job. Live-only packages are removed after an offline
+# install and left out of an online one; the GPU driver and microcode are added per machine.
+live_only=(calamares ckbcomp sddm mkinitcpio-archiso syslinux edk2-shell memtest86+ memtest86+-efi)
+per_machine=(nvidia-open nvidia-utils intel-ucode amd-ucode)
+mkdir -p "$installer_data"
+printf '%s\n' "${live_only[@]}" > "$installer_data/live-only.txt"
+sed -e 's/#.*//' -e 's/[[:space:]]//g' "$root/profile/packages.x86_64" | grep -v '^$' \
+    | grep -vxF -f <(printf '%s\n' "${live_only[@]}" "${per_machine[@]}") \
+    > "$installer_data/packages.txt"
+date +%Y.%m.%d > "$installer_data/version"
+
+# The [greenleaf] repo itself, for online installs (Greenleaf and AUR-built packages).
+mkdir -p "$airootfs/opt/greenleaf/repo"
+cp -L "$repo"/greenleaf.db "$repo"/greenleaf.files "$repo"/*.pkg.tar.zst "$airootfs/opt/greenleaf/repo/"
 
 if [[ $assemble_only -eq 1 ]]; then
     echo "Assembled profile: $assembled"
