@@ -1,0 +1,14 @@
+[Unit]
+Description=Install held kernel and GPU driver updates at shutdown
+# Stopping runs the install, so it is ordered to stop before the network, DNS and /boot.
+After=systemd-networkd.service NetworkManager.service systemd-resolved.service local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/bin/held-updates
+TimeoutStopSec=20min
+
+[Install]
+WantedBy=multi-user.target

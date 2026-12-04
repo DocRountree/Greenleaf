@@ -1,2 +1,5 @@
 # Greenleaf: Ctrl+Alt+Delete unfreezes a stuck dwm session
 enable dwm-rescue.service
+
+# Greenleaf: kernel/GPU driver updates are installed at shutdown (see /etc/pacman.d/held-updates.conf)
+enable held-updates.service

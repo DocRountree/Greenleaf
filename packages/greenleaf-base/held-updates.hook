@@ -1,0 +1,10 @@
+# After any upgrade, say which kernel/GPU driver updates are waiting for shutdown.
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Checking for held kernel/GPU driver updates...
+When = PostTransaction
+Exec = /bin/sh -c 'p=$(/usr/bin/held-updates --list | cut -d" " -f1 | xargs); [ -z "$p" ] || echo "Held until shutdown/reboot (installed automatically then): $p"'

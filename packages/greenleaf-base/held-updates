@@ -1,0 +1,40 @@
+#!/bin/bash
+# held-updates: install the kernel/GPU driver updates that /etc/pacman.d/held-updates.conf
+# holds back from normal upgrades. held-updates.service runs it at shutdown/reboot, so
+# the new kernel and driver are first used together on the next boot.
+#
+#   held-updates          install pending held updates
+#   held-updates --list   just list them ("name old -> new")
+set -u
+held_conf=/etc/pacman.d/held-updates.conf
+
+# Nothing to do in a live ISO session (it would install into RAM at shutdown).
+[ -d /run/archiso ] && exit 0
+
+mapfile -t held < <(sed -n 's/^[[:space:]]*IgnorePkg[[:space:]]*=//p' "$held_conf" 2>/dev/null | tr -s ' \t' '\n' | sed '/^$/d')
+[ ${#held[@]} -eq 0 ] && exit 0
+
+# pacman.conf without the Include of the held list (your own IgnorePkg entries still apply)
+conf=$(mktemp --suffix=.pacman.conf) || exit 1
+trap 'rm -f "$conf"' EXIT
+grep -vE "^[[:space:]]*Include[[:space:]]*=[[:space:]]*${held_conf//./\\.}[[:space:]]*$" /etc/pacman.conf > "$conf"
+
+mapfile -t installed < <(pacman -Qq "${held[@]}" 2>/dev/null)
+[ ${#installed[@]} -eq 0 ] && exit 0
+# Compared against the package lists from your last "pacman -Syu" (no -Sy here), so the
+# kernel and driver match the rest of the system as it was last upgraded.
+mapfile -t pending < <(pacman --config "$conf" -Qu "${installed[@]}" 2>/dev/null)
+
+if [ "${1:-}" = --list ]; then
+	[ ${#pending[@]} -gt 0 ] && printf '%s\n' "${pending[@]}"
+	exit 0
+fi
+[ ${#pending[@]} -eq 0 ] && { echo "no held updates"; exit 0; }
+
+if [ -e /var/lib/pacman/db.lck ]; then
+	echo "pacman is busy or was interrupted (/var/lib/pacman/db.lck); leaving held updates for next time"
+	exit 0
+fi
+
+echo "installing held updates: ${pending[*]%% *}"
+pacman --config "$conf" -S --needed --noconfirm --noprogressbar "${pending[@]%% *}"

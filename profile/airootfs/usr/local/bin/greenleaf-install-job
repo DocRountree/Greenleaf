@@ -142,7 +142,9 @@ online() {
     # the mirrors.
     local conf
     conf=$(mktemp)
+    # (minus the held kernel/driver list, which would make pacstrap ask about linux/nvidia)
     awk -v repo="$repo" '
+        /^Include = \/etc\/pacman\.d\/held-updates\.conf$/ { next }
         /^\[core\]/ && !done { print "[greenleaf]\nSigLevel = Optional TrustAll\nServer = file://" repo "\n"; done = 1 }
         { print }' /etc/pacman.conf > "$conf"
 
@@ -162,8 +164,8 @@ online() {
 }
 
 finish() {
-    # Enable whatever Greenleaf's packages ship enabled (dwm-rescue, ...).
-    in_root systemctl preset dwm-rescue.service >/dev/null 2>&1 || true
+    # Enable whatever Greenleaf's packages ship enabled (dwm-rescue, held-updates, ...).
+    in_root systemctl preset dwm-rescue.service held-updates.service >/dev/null 2>&1 || true
     # Record how this system was installed.
     install -Dm644 /dev/stdin "$root/var/log/greenleaf-install.txt" <<EOF
 installed: $(date -u +%Y-%m-%dT%H:%M:%SZ)

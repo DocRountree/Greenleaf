@@ -1,12 +1,31 @@
 # Turn on services Greenleaf ships enabled (see /usr/lib/systemd/system-preset/80-greenleaf.preset).
 # "preset" respects any local override in /etc/systemd/system-preset/.
+_held_include='Include = /etc/pacman.d/held-updates.conf'
+
+# Kernel/GPU driver updates wait for shutdown. pacman.conf belongs to pacman, so the list
+# of held packages is greenleaf-base's own file, pulled in under [options].
+_held_updates_on() {
+  grep -qxF "$_held_include" /etc/pacman.conf 2>/dev/null ||
+    sed -i "/^\[options\]/a $_held_include" /etc/pacman.conf
+  systemctl preset held-updates.service >/dev/null 2>&1 || true
+}
+
 post_install() {
   systemctl preset dwm-rescue.service >/dev/null 2>&1 || true
+  _held_updates_on
 }
 
 post_upgrade() {
-  # only on the upgrade that first ships dwm-rescue
+  # only on the upgrade that first ships each service
   if [ "$(vercmp "$2" 2026.12.01-2)" -lt 0 ]; then
-    post_install
+    systemctl preset dwm-rescue.service >/dev/null 2>&1 || true
   fi
+  if [ "$(vercmp "$2" 2026.12.01-5)" -lt 0 ]; then
+    _held_updates_on
+  fi
+}
+
+post_remove() {
+  # the included file is gone, so drop the line that pulls it in
+  sed -i "\|^${_held_include}\$|d" /etc/pacman.conf
 }

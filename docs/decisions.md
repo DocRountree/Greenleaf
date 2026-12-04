@@ -43,6 +43,7 @@ Only packages reach a fresh install, so only packages may carry the real configu
 | Status bar | `dwmblocks-greenleaf`: CPU, GPU (NVIDIA only), memory, network down/up speed, volume, and the date and time centred in the bar. Every block is clickable (usage views, mute/scroll volume, addresses, calendar); numbers are fixed-width so the bar never shifts |
 | Terminal | st with scrollback (2000 lines; mouse wheel or Shift+PageUp/PageDown, the wheel still reaches less/vim) |
 | Frozen-session rescue | `dwm-rescue` service (in `greenleaf-base`, enabled by preset): Ctrl+Alt+Delete restarts dwm in place, windows stay open; a snapshot goes to `/var/log/dwm-rescue/` |
+| Kernel/driver updates | Held back from `pacman -Syu`/`yay` (`/etc/pacman.d/held-updates.conf`, included from `pacman.conf`) and installed by `held-updates.service` while shutting down or rebooting, so a running system never has a new kernel or NVIDIA driver on disk that doesn't match the one loaded. After an upgrade pacman says what is waiting; `held-updates --list` shows it too |
 | System tray | dwm systray patch, right side of the bar, follows the selected monitor |
 | Dropped | Wallpaper slideshow over `~/Pictures`; sxhkd autostart (package stays installed) |
 | Display | Auto-detect (`xrandr --auto`) plus `arandr` for manual layouts |
