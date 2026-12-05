@@ -14,7 +14,8 @@ pacman -Syu --noconfirm --needed archiso git github-cli
 id builder >/dev/null 2>&1 || useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 chown -R builder: .
-sudo -u builder env CI=1 MAKEFLAGS="-j$(nproc)" tools/build-repo.sh
+# Rust builds run 2 compile jobs at a time, not one per core: each can need several GB.
+sudo -u builder env CI=1 MAKEFLAGS="-j$(nproc)" CARGO_BUILD_JOBS=2 tools/build-repo.sh
 
 tools/build-iso.sh
 tools/make-release.sh --publish

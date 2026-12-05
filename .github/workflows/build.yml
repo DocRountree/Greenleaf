@@ -40,6 +40,16 @@ jobs:
           sudo docker image prune --all --force
           df -h / /mnt
 
+      - name: Add swap
+        # The runner has 16 GB of RAM; photocraft's link-time optimization step needs more
+        # and was killed for running out of memory without it.
+        run: |
+          sudo fallocate -l 16G /greenleaf-swap
+          sudo chmod 600 /greenleaf-swap
+          sudo mkswap /greenleaf-swap
+          sudo swapon /greenleaf-swap
+          free -h
+
       - uses: actions/checkout@v4
 
       - name: Build repo and ISO, publish release
@@ -48,7 +58,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GREENLEAF_TARGET: ${{ github.sha }}
         run: |
-          # build/ (packages, ~10 GB of ISO work files, the ISO) goes on the runner's big disk
+          # build/ (packages, ~10 GB of ISO work files, the ISO) goes outside the checkout
           sudo mkdir -p /mnt/greenleaf-build
           docker run --rm --privileged \
             -v "$PWD:/greenleaf" -v /mnt/greenleaf-build:/greenleaf/build \
