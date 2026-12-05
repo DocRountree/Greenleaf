@@ -1,0 +1,56 @@
+name: Build Greenleaf
+
+# Rebuilds the [greenleaf] package repo and the ISO and publishes them as the latest release:
+# when something that goes into them changes on main, on the 1st of each month (so the ISO
+# carries current Arch packages), or by hand ("Run workflow" in the Actions tab).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/**'
+      - 'profile/**'
+      - 'calamares/**'
+      - 'wallpapers/**'
+      - 'tools/build-repo.sh'
+      - 'tools/build-iso.sh'
+      - 'tools/make-release.sh'
+      - 'tools/ci-build.sh'
+      - '.github/workflows/build.yml'
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One build at a time. Pushes during a build queue one more run (a newer push replaces the
+# queued one), so a burst of commits ends in a single extra release.
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h / /mnt
+
+      - uses: actions/checkout@v4
+
+      - name: Build repo and ISO, publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GREENLEAF_TARGET: ${{ github.sha }}
+        run: |
+          # build/ (packages, ~10 GB of ISO work files, the ISO) goes on the runner's big disk
+          sudo mkdir -p /mnt/greenleaf-build
+          docker run --rm --privileged \
+            -v "$PWD:/greenleaf" -v /mnt/greenleaf-build:/greenleaf/build \
+            -e GH_TOKEN -e GH_REPO -e GREENLEAF_TARGET \
+            archlinux:base-devel /greenleaf/tools/ci-build.sh

@@ -21,7 +21,7 @@ Download the ISO from [Releases](../../releases). It comes in two parts because 
 file size limit:
 
 ```bash
-cat greenleaf-*-x86_64.iso.part0 greenleaf-*-x86_64.iso.part1 > greenleaf.iso
+cat greenleaf-*-x86_64.iso.part* > greenleaf.iso
 sha256sum greenleaf.iso   # compare with SHA256SUMS
 ```
 
@@ -56,15 +56,27 @@ sudo pacman -S --needed archiso base-devel git qemu-desktop
 tools/build-repo.sh        # builds the [greenleaf] repo into build/repo/
 sudo tools/build-iso.sh    # builds the ISO into build/out/
 run_archiso -u -i build/out/greenleaf-*.iso
+tools/make-release.sh      # release files into build/release/ (--publish to publish them)
 ```
+
+GitHub Actions does all of this on its own and publishes the result as the latest release
+(`.github/workflows/build.yml`): whenever `packages/`, `profile/`, `calamares/`,
+`wallpapers/` or the build scripts change on `main`, on the 1st of each month so the ISO has
+current Arch packages, and on demand from the Actions tab.
+
+AUR packages are built at the commit recorded in `packages/aur.list`, so nothing unreviewed
+gets in. A weekly check (`.github/workflows/aur-check.yml`) keeps an "AUR updates to review"
+issue open while newer commits exist. `tools/build-repo.sh --review` shows the PKGBUILD
+changes and records the ones you accept; pushing `aur.list` then rebuilds and publishes.
 
 | Path | Contents |
 | --- | --- |
 | `calamares/` | Installer configuration and branding |
-| `packages/` | PKGBUILDs for Greenleaf's packages; `aur.list` names the AUR packages built into the repo |
+| `packages/` | PKGBUILDs for Greenleaf's packages; `aur.list` names the AUR packages built into the repo and their reviewed commits |
 | `profile/` | archiso profile (package list, boot menus, live-session files) |
 | `wallpapers/` | Wallpapers shipped with the distro |
-| `tools/` | Build scripts |
+| `tools/` | Build, release and AUR-check scripts |
+| `.github/workflows/` | Automatic builds and releases, weekly AUR check |
 | `docs/decisions.md` | Design decisions and their reasons |
 
 ## License

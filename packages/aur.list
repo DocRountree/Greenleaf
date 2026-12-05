@@ -1,9 +1,11 @@
-# AUR packages built into the local [greenleaf] repo, in build order.
-# tools/build-repo.sh shows each PKGBUILD change for review before building it.
-ckbcomp
-calamares
-yay
-lightcraft
-photocraft
+# AUR packages built into the [greenleaf] repo, in build order, each with the AUR commit
+# last reviewed. Builds (local and GitHub Actions) use that commit, never an unreviewed one.
+# To take a newer one: tools/build-repo.sh --review [NAME...] shows the PKGBUILD changes and
+# updates the commit here; commit this file and push to rebuild and publish.
+ckbcomp     1b07c353a7a0352a5532315802ce9b895d73f29b
+calamares   167151beb537c06cb75c8dbfd409799ba308bb66
+yay         a856562dc26bb1ea060e167983cd22ca6bcac9ec
+lightcraft  92a7e3b0be0f524c8f368805c777dc77c275911f
+photocraft  a6986794ac274663f4ee5bbce3455b33d09bce9d
 # google-earth-pro: not built or shipped (Google's terms don't allow redistribution);
 # users install it from the AUR themselves.

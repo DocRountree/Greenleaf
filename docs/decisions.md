@@ -148,6 +148,19 @@ explicit packages, plus distro plumbing). Changes from the picker:
 
 AUR packages, built into the local `[greenleaf]` repo: see `packages/aur.list`.
 
+## Builds and releases
+
+- **Automatic:** GitHub Actions rebuilds the `[greenleaf]` repo and the ISO in a privileged
+  `archlinux:base-devel` container and publishes them as the latest release, the same files
+  as a hand-made release (ISO in equal parts under 2 GiB, packages, `greenleaf.db`,
+  SHA256SUMS, notes). Triggers: a push to `main` touching what goes into the build, the 1st
+  of each month (Arch's own ISO cadence, so offline installs aren't months behind), and by
+  hand. Release tags are the ISO date; a second build the same day gets `-2`, and so on.
+- **AUR packages are pinned** to their reviewed commit in `packages/aur.list`. CI can't
+  review a PKGBUILD, so it only builds pinned commits. A weekly job opens an issue when the
+  AUR has moved on; `tools/build-repo.sh --review` is how a new commit gets accepted.
+- Old releases are kept: the README's repo instructions point at a specific release.
+
 ## Notes and open items
 
 - **st:** `st-greenleaf` and `~/st` both build upstream st (688f70a) with the official alpha
